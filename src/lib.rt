@@ -1,0 +1,81 @@
+//! A todo list whose operations are proved against specs/Lib.antt.
+//! Each contract names the rule it implements (see specs/README.md).
+//!
+//! NOT YET COMPILED. Written to show the shape of a Rattle crate; to be built
+//! and corrected on the first build.
+
+#![total]
+
+use std::marker::Model;
+
+#[derive(Drop)]
+pub struct Todo {
+    title: String,
+    done: bool,
+    deleted: bool,
+}
+
+// How contracts see a Todo: as a specs.Item, with its title and both flags.
+impl Model for Todo {
+    ghost Value = { specs.Item };
+    ghost Todo = { λ title done deleted. record { title = title; done = done; deleted = deleted } };
+}
+
+#[derive(Drop)]
+pub struct TodoList {
+    items: Vec<Todo>,
+}
+
+// How contracts see a TodoList: as the list of its items.
+impl Model for TodoList {
+    ghost Value = { List specs.Item };
+    ghost TodoList = { λ items. items };
+}
+
+impl TodoList {
+    pub fn new() -> TodoList
+        ensures { result ≡ [] }
+    {
+        TodoList { items: Vec::new() }
+    }
+
+    // rule T1
+    pub fn add(&mut self, title: String) -> usize
+        ensures { self.new ≡ self.old ++ [ specs.fresh title ] }
+        ensures { result ≡ length self.old }
+    {
+        let id = self.items.len();
+        self.items.push(Todo { title, done: false, deleted: false });
+        id
+    }
+
+    // rules T2, T4, T5, T7
+    pub fn complete(&mut self, id: usize) -> bool
+        ensures { result ≡ specs.is_live self.old id }
+        ensures { self.new ≡ cond result (specs.set_done self.old id) self.old }
+    {
+        if id >= self.items.len() {
+            return false;
+        }
+        if self.items[id].deleted {
+            return false;
+        }
+        self.items[id].done = true;
+        true
+    }
+
+    // rules T3, T4, T5, T7
+    pub fn delete(&mut self, id: usize) -> bool
+        ensures { result ≡ specs.is_live self.old id }
+        ensures { self.new ≡ cond result (specs.set_deleted self.old id) self.old }
+    {
+        if id >= self.items.len() {
+            return false;
+        }
+        if self.items[id].deleted {
+            return false;
+        }
+        self.items[id].deleted = true;
+        true
+    }
+}

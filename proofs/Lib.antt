@@ -1,0 +1,15 @@
+-- Proofs that src/lib.rt meets its contracts.
+--
+-- The compiler generates one record type per function (needs.add-needs, needs.complete-needs, ...)
+-- with one field per goal. The default tactic below tries every goal we don't prove by hand.
+-- The build prints the goals it couldn't prove, with what is known at each point;
+-- those are filled in here, in a separate session from the one that wrote the spec.
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+-- use Rattle.todo.crate.needs as needs
+-- pub complete {𝓁} : needs.complete-needs {𝓁}
+-- complete = ?      -- only if the default tactic can't prove it

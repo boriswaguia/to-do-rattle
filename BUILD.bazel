@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# The crate is named "todo"; its root is src/lib.rt.
+rattle_library(
+    name = "todo",
+    deps = ["@rattle//library/std"],
+)

@@ -1,0 +1,83 @@
+-- Specification of the todo list: the vocabulary that contracts in src/lib.rt use.
+-- Each definition names the plain-language rule it formalizes (see specs/README.md).
+--
+-- NOT YET COMPILED. Import paths and some library names (marked "check") must be
+-- confirmed against the Rattle and AnTT libraries on the first build.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌             -- check
+from std.Bool use Bool, cond, false, true                -- check
+from std.List use [], ◌∷◌, ◌++◌, length, List           -- check
+from std.Path use refl, ◌≡◌
+
+-- How contracts see one todo: its title, and its two flags.
+pub record Item : Type 0 where
+  pub title : List ℕ        -- check: the model of a String (assumed here: its bytes)
+  pub done : Bool
+  pub deleted : Bool
+
+-- T1: a new todo has the given title and is neither done nor deleted.
+abbrev pub fresh : List ℕ → Item
+fresh t = record { title = t; done = false; deleted = false }
+
+-- Two sample titles for the examples below ("a" and "b").
+abbrev a : List ℕ
+a = 97 ∷ []
+abbrev b : List ℕ
+b = 98 ∷ []
+
+-- T4: todo i is live if it is in the list and not deleted.
+pub is_live : List Item → ℕ → Bool
+is_live [] _ = false
+is_live (x ∷ _) zero = cond x.deleted false true
+is_live (_ ∷ xs) (suc i) = is_live xs i
+
+-- T2: the same list, with todo i marked done. Every other todo is unchanged:
+-- the frame condition is built into the definition, because only position i is rebuilt.
+-- `record x { done = true }` copies every other field of x, so todo i keeps its title (T7).
+pub set_done : List Item → ℕ → List Item
+set_done [] _ = []
+set_done (x ∷ xs) zero = record x { done = true } ∷ xs
+set_done (x ∷ xs) (suc i) = x ∷ set_done xs i
+
+-- T3: the same list, with todo i marked deleted. Every other todo is unchanged.
+pub set_deleted : List Item → ℕ → List Item
+set_deleted [] _ = []
+set_deleted (x ∷ xs) zero = record x { deleted = true } ∷ xs
+set_deleted (x ∷ xs) (suc i) = x ∷ set_deleted xs i
+
+-- ---- Examples: each one is checked by the build (refl means "both sides compute to the same value")
+
+-- T1: adding "a" to an empty list gives a list with one fresh todo titled "a".
+t1_example : [] ++ (fresh a ∷ []) ≡ fresh a ∷ []
+t1_example = refl
+
+-- T2, T7: completing todo 1 of two changes todo 1's flag only; both titles stay.
+t2_example : set_done (fresh a ∷ fresh b ∷ []) 1 ≡ fresh a ∷ record { title = b; done = true; deleted = false } ∷ []
+t2_example = refl
+
+-- T3, T7: deleting todo 0 of two changes todo 0's flag only; both titles stay.
+t3_example : set_deleted (fresh a ∷ fresh b ∷ []) 0 ≡ record { title = a; done = false; deleted = true } ∷ fresh b ∷ []
+t3_example = refl
+
+-- T4: a fresh todo is live.
+t4_example : is_live (fresh a ∷ record (fresh b) { deleted = true } ∷ []) 0 ≡ true
+t4_example = refl
+
+-- T5: id 5 in a list of one todo is not live.
+t5_example : is_live (fresh a ∷ []) 5 ≡ false
+t5_example = refl
+
+-- ---- Properties of the spec itself (if one can't be proved, the spec has a gap)
+
+-- T2: completing todo i leaves every other position j unchanged, for any list.
+-- Left as a hole (?) on purpose: proving it by induction on the list is an exercise for later.
+t2_other_unchanged : (xs : List Item) (i j : ℕ) → ¬ (i ≡ j) → at xs j ≡ at (set_done xs i) j   -- check: `at`, `¬`
+t2_other_unchanged = ?
+
+-- T7: completing a todo never changes any title in the list.
+t7_titles_kept : (xs : List Item) (i : ℕ) → map title (set_done xs i) ≡ map title xs   -- check: `map`, field access as a function
+t7_titles_kept = ?
+
+-- T6: completing twice is the same as completing once.
+t6_twice : (xs : List Item) (i : ℕ) → set_done (set_done xs i) i ≡ set_done xs i
+t6_twice = ?
